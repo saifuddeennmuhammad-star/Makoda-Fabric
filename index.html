@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Makoda Textile Inventory Engine</title>
+    <style>
+        /* BASE ARCHITECTURE & STYLING */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* TEXT UTILITIES */
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+        /* INPUTS & SELECT BUTTON SYSTEM */
+        input, select {
+            width: 100%;
+            padding: 10px 14px;
+            background-color: rgba(51, 65, 85, 0.5);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: #2563eb;
+        }
+
+        /* Style overrides for inputs inside data tables */
+        td input, td select {
+            padding: 6px 10px;
+            font-size: 13px;
+            border-radius: 6px;
+            background-color: #0f172a;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: #2563eb;
+            color: #ffffff;
+            padding: 12px;
+            width: 100%;
+            font-size: 15px;
+        }
+
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* AUTHENTICATION GATEWAY CARD */
+        #login-card {
+            width: 100%;
+            max-width: 400px;
+            background-color: #1e293b;
+            padding: 40px 32px;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+        }
+
+        .login-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+
+        .login-header p {
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 28px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        /* CORE GRID DASHBOARD RESPONSIVENESS */
+        #dashboard {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 992px) {
+            #dashboard {
+                grid-template-columns: 340px 1fr;
+            }
+        }
+
+        .panel {
+            background-color: #1e293b;
+            border-radius: 16px;
+            border: 1px solid #334155;
+            padding: 24px;
+        }
+
+        .sidebar-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* BRAND & SYSTEM HEADER */
+        .system-profile-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-logo-badge {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .brand-meta h2 {
+            font-size: 14px;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .brand-meta span {
+            font-size: 12px;
+            color: #34d399;
+        }
+
+        .btn-logout {
+            background-color: transparent;
+            color: #94a3b8;
+            padding: 8px;
+            font-size: 14px;
+        }
+
+        .btn-logout:hover {
+            color: #f43f5e;
+        }
+
+        /* FORM FIELD LAYOUT GROUPS */
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 16px;
+        }
+
+        /* DYNAMIC CATEGORY MANAGER CHIPS */
+        .category-editor-container {
+            border-top: 1px dashed #334155;
+            padding-top: 14px;
+            margin-top: 6px;
+        }
+        
+        .category-list-scroller {
+            max-height: 140px;
+            overflow-y: auto;
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-right: 4px;
+        }
+
+        .category-item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(15, 23, 42, 0.4);
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(71, 85, 105, 0.2);
+        }
+
+        .category-item-row input {
+            padding: 4px 8px;
+            font-size: 12px;
+            background: #0f172a;
+        }
+
+        .cat-title-text {
+            font-size: 12px;
+            color: #cbd5e1;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+            max-width: 160px;
+        }
+
+        /* HARDWARE DOCK CALCULATOR */
+        .calc-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+
+        #calc-screen {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: #34d399;
+            font-size: 20px;
+            padding: 12px;
+            text-align: right;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .calc-buttons-matrix {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .calc-btn {
+            background-color: rgba(71, 85, 105, 0.4);
+            color: #ffffff;
+            padding: 10px;
+            font-size: 14px;
+            border-radius: 8px;
+        }
+
+        .calc-btn:hover { background-color: rgba(71, 85, 105, 0.7); }
+        .calc-btn.operator { color: #3b82f6; background-color: #334155; }
+        .calc-btn.clear { background-color: #475569; }
+        .calc-btn.action-eval { background-color: #059669; color: #ffffff; }
+        .calc-btn.action-eval:hover { background-color: #047857; }
+
+        /* INVENTORY DATABASE LEDGER TABLE */
+        .ledger-header-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #334155;
+            margin-bottom: 16px;
+        }
+
+        .ledger-header-wrapper h2 { font-size: 18px; font-weight: 700; color: #ffffff; }
+        .ledger-header-wrapper p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+        .select-filter-dropdown { width: 180px; padding: 6px 12px; font-size: 12px; }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: rgba(15, 23, 42, 0.5);
+            color: #94a3b8;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 14px 16px;
+            border-bottom: 1px solid #334155;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+            color: #cbd5e1;
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background-color: rgba(51, 65, 85, 0.15);
+        }
+
+        .fabric-title-cell { color: #ffffff; font-weight: 500; }
+        
+        .badge-category {
+            background-color: #334155;
+            color: #cbd5e1;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 500;
+            border: 1px solid #475569;
+            display: inline-block;
+        }
+
+        /* DATA ROW STOCK VOLUMES CONTROLLER */
+        .volume-controls-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .adjust-btn {
+            width: 26px;
+            height: 26px;
+            background-color: #334155;
+            color: #ffffff;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .adjust-btn:hover { background-color: #475569; }
+        
+        .volume-span {
+            width: 60px;
+            text-align: center;
+            display: inline-block;
+        }
+        .low-stock { color: #f43f5e; font-weight: 700; }
+        .normal-stock { color: #34d399; }
+
+        .action-btn-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .btn-table-action {
+            background-color: transparent;
+            font-size: 12px;
+            padding: 4px 6px;
+            border-radius: 4px;
+        }
+        .btn-edit-row { color: #3b82f6; }
+        .btn-edit-row:hover { background-color: rgba(59, 130, 246, 0.15); }
+        .btn-save-row { color: #10b981; font-weight: 600; }
+        .btn-save-row:hover { background-color: rgba(16, 185, 129, 0.15); }
+        .btn-delete-row { color: #64748b; }
+        .btn-delete-row:hover { color: #f43f5e; background-color: rgba(244, 63, 94, 0.15); }
+
+        .btn-view-slip {
+            background-color: #0284c7;
+            color: #ffffff;
+            padding: 10px 20px;
+            font-size: 13px;
+            margin-top: 16px;
+            display: inline-block;
+        }
+        .btn-view-slip:hover { background-color: #0369a1; }
+
+        /* HIGH CONTRAST CLEAR B&W RECEIPT MODAL SYSTEM */
+        #receipt-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(15, 23, 42, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+        }
+
+        .receipt-body-box {
+            background-color: #ffffff;
+            color: #000000;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 8px;
+            padding: 30px 24px;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 2px solid #000000;
+        }
+
+        .btn-close-modal {
+            position: absolute;
+            top: 10px; right: 14px;
+            background: transparent;
+            color: #000000;
+            font-size: 26px;
+            font-weight: bold;
+        }
+        .btn-close-modal:hover { color: #f43f5e; }
+
+        .receipt-dashed-line {
+            border-top: 2px dashed #000000;
+            margin: 14px 0;
+        }
+
+        /* Structural Grid Elements inside the slip */
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+        }
+        .receipt-table th {
+            background-color: #000000 !important;
+            color: #ffffff !important;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 6px 4px;
+            text-transform: uppercase;
+            border: 1px solid #000000;
+        }
+        .receipt-table td {
+            color: #000000 !important;
+            font-size: 11px;
+            padding: 8px 4px;
+            border-bottom: 1px solid #000000;
+            background-color: #ffffff !important;
+        }
+
+        .receipt-totals-block {
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .receipt-totals-block div {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .btn-execute-spool {
+            width: 100%;
+            background-color: #000000;
+            color: #ffffff;
+            padding: 12px;
+            margin-top: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: 2px solid #000000;
+            letter-spacing: 0.5px;
+        }
+        .btn-execute-spool:hover { 
+            background-color: #ffffff; 
+            color: #000000; 
+        }
+
+        /* NATIVE OS HARDWARE PRINT SPOOLER OVERRIDES */
+        @media print {
+            body * { 
+                visibility: hidden; 
+            }
+            #receipt-print-zone, #receipt-print-zone * { 
+                visibility: visible; 
+            }
+            #receipt-print-zone { 
+                position: absolute; 
+                left: 0; 
+                top: 0; 
+                width: 100%; 
+                background: #ffffff !important;
+                color: #000000 !important; 
+                padding: 0;
+                margin: 0;
+            }
+            .receipt-table th {
+                background-color: #000000 !important;
+                color: #ffffff !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .btn-close-modal, .btn-execute-spool { 
+                display: none !important; 
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-card">
+        <div class="login-header text-center">
+            <h1>Makoda Textile</h1>
+            <p>Sign in to manage fabric stock architecture</p>
+        </div>
+        <form onsubmit="handleLogin(event)">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" required value="admin">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" required value="admin">
+            </div>
+            <button type="submit" class="btn-primary">Access Core Platform</button>
+        </form>
+    </div>
+
+    <div id="dashboard" class="hidden">
+        
+        <div class="sidebar-stack">
+            <div class="panel system-profile-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="brand-logo-badge">M</div>
+                    <div class="brand-meta">
+                        <h2>Makoda Textile</h2>
+                        <span>Local Engine Live</span>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" class="btn-logout">Exit</button>
+            </div>
+
+            <div class="panel" style="display: flex; flex-direction: column; gap: 14px;">
+                <h3 class="panel-title">Add Premium Fabric</h3>
+                <div>
+                    <input type="text" id="item-name" placeholder="Fabric Profile Name">
+                </div>
+                <div>
+                    <select id="item-category">
+                    </select>
+                </div>
+                <div class="form-grid-2">
+                    <input type="number" id="item-qty" placeholder="Qty (Yds)">
+                    <input type="number" id="item-price" placeholder="Price (₦)">
+                </div>
+                <button onclick="addItem()" class="btn-primary" style="padding: 10px;">Commit to Storage</button>
+
+                <div class="category-editor-container">
+                    <h4 class="panel-title" style="font-size:12px; margin-bottom:10px; color:#94a3b8;">Custom Category Engine</h4>
+                    <div style="display: flex; gap: 6px;">
+                        <input type="text" id="new-cat-name" placeholder="New Category Type" style="padding:6px 10px; font-size:12px;">
+                        <button onclick="addCategory()" class="btn-primary" style="width:auto; padding:6px 12px; font-size:12px; background-color:#059669;">Add</button>
+                    </div>
+                    <div class="category-list-scroller" id="category-scroller-list">
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="calc-meta">
+                    <span class="font-mono" id="real-time">00:00:00</span>
+                    <span style="font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px;">Calc Module</span>
+                </div>
+                <input type="text" id="calc-screen" readonly value="0">
+                <div class="calc-buttons-matrix font-mono">
+                    <button onclick="clearCalc()" class="calc-btn clear">C</button>
+                    <button onclick="pressCalc('/')" class="calc-btn operator">/</button>
+                    <button onclick="pressCalc('*')" class="calc-btn operator">*</button>
+                    <button onclick="pressCalc('-')" class="calc-btn operator">-</button>
+                    
+                    <button onclick="pressCalc('7')" class="calc-btn">7</button>
+                    <button onclick="pressCalc('8')" class="calc-btn">8</button>
+                    <button onclick="pressCalc('9')" class="calc-btn">9</button>
+                    <button onclick="pressCalc('+')" class="calc-btn operator" style="grid-row: span 2; height: 100%;">+</button>
+                    
+                    <button onclick="pressCalc('4')" class="calc-btn">4</button>
+                    <button onclick="pressCalc('5')" class="calc-btn">5</button>
+                    <button onclick="pressCalc('6')" class="calc-btn">6</button>
+                    
+                    <button onclick="pressCalc('1')" class="calc-btn">1</button>
+                    <button onclick="pressCalc('2')" class="calc-btn">2</button>
+                    <button onclick="pressCalc('3')" class="calc-btn">3</button>
+                    <button onclick="calculateResult()" class="calc-btn action-eval" style="grid-row: span 2; height: 100%;">=</button>
+                    
+                    <button onclick="pressCalc('0')" class="calc-btn" style="grid-column: span 2;">0</button>
+                    <button onclick="pressCalc('.')" class="calc-btn">.</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="ledger-header-wrapper">
+                <div>
+                    <h2>Live Fabric Inventory Ledger</h2>
+                    <p>Manage persistent internal storage structural arrays</p>
+                </div>
+                <div>
+                    <select id="filter-category" onchange="renderInventory()" class="select-filter-dropdown">
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fabric Specification Details</th>
+                            <th>Category Tuple</th>
+                            <th style="text-align: center;">Stock Volume</th>
+                            <th>Unit Pricing</th>
+                            <th style="text-align: center;">Actions Ledger</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-table-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="text-right">
+                <button onclick="openReceiptMock()" class="btn-view-slip">View Inventory Balance Slip</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="receipt-modal" class="hidden">
+        <div class="receipt-body-box font-mono">
+            <button onclick="closeReceiptMock()" class="btn-close-modal">&times;</button>
+            <div id="receipt-print-zone">
+                <div class="text-center">
+                    <h2 style="font-size: 19px; font-weight: 800; letter-spacing: -0.5px; text-transform: uppercase;">MAKODA TEXTILE HUB</h2>
+                    <p style="font-size: 11px; font-weight: 600; margin-top: 2px; letter-spacing: 1px;">SYSTEM DISPATCH DISK POINT</p>
+                    <p style="font-size: 11px; margin-top: 4px;" id="receipt-date"></p>
+                </div>
+                
+                <div class="receipt-dashed-line"></div>
+                
+                <p style="font-weight: 700; font-size: 12px; margin-bottom: 10px; text-transform: uppercase;">CURRENT STOCK SUMMARY VALUE:</p>
+                
+                <table class="receipt-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left; width: 50%;">Fabric Item</th>
+                            <th style="text-align: center; width: 15%;">Qty</th>
+                            <th style="text-align: right; width: 35%;">Total Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receipt-items-list">
+                        </tbody>
+                </table>
+                
+                <div class="receipt-dashed-line" style="margin-top: 4px;"></div>
+                
+                <div class="receipt-totals-block">
+                    <div>
+                        <span>GROSS SUBTOTAL:</span>
+                        <span id="receipt-subtotal">₦0.00</span>
+                    </div>
+                    <div>
+                        <span>TAX METRIC (0%):</span>
+                        <span>₦0.00</span>
+                    </div>
+                    <div class="receipt-dashed-line" style="margin: 6px 0; border-top-style: dotted;"></div>
+                    <div style="font-size: 15px; font-weight: 800; border: 2px solid #000000; padding: 6px; background-color: #ffffff;">
+                        <span>GRAND TOTAL:</span>
+                        <span id="receipt-total">₦0.00</span>
+                    </div>
+                </div>
+                
+                <div class="receipt-dashed-line"></div>
+                
+                <div class="text-center" style="font-size: 10px; font-weight: 600; line-height: 1.4;">
+                    <p>Generated via Makoda Secure Sandbox Core</p>
+                    <p>Operations Review Verification Document</p>
+                </div>
+            </div>
+            <button onclick="window.print()" class="btn-execute-spool">Execute Native OS Spooler</button>
+        </div>
+    </div>
+
+    <script>
+        let inventory = [];
+        let categories = [];
+        let editingId = null; 
+        let editingCatId = null; 
+
+        // RETRIEVE OR SET INITIAL APP STATE
+        function loadSystemState() {
+            const localInventory = localStorage.getItem('makoda_fabric_inventory');
+            const localCategories = localStorage.getItem('makoda_fabric_categories');
+
+            // 1. Setup Custom Category Array List Matrix
+            if (localCategories) {
+                categories = JSON.parse(localCategories);
+            } else {
+                categories = [
+                    { id: 'cat1', name: 'Getzner Shadda' },
+                    { id: 'cat2', name: 'Cashmere & Wools' },
+                    { id: 'cat3', name: 'Wagambari' },
+                    { id: 'cat4', name: 'Bazin Riche' }
+                ];
+                localStorage.setItem('makoda_fabric_categories', JSON.stringify(categories));
+            }
+
+            // 2. Setup Inventory Matrix
+            if (localInventory) {
+                inventory = JSON.parse(localInventory);
+            } else {
+                inventory = [
+                    { id: 1, name: 'Premium White Getzner', category: 'Getzner Shadda', qty: 45, price: 120000 },
+                    { id: 2, name: 'GK Wool Super 140s', category: 'Cashmere & Wools', qty: 28, price: 85000 },
+                    { id: 3, name: 'Wagambari Brocade Deluxe', category: 'Wagambari', qty: 60, price: 150000 },
+                    { id: 4, name: 'Soft Royal Cashmere Fabric', category: 'Cashmere & Wools', qty: 35, price: 95000 },
+                    { id: 5, name: 'Bazin Riche Guinea Brocade', category: 'Bazin Riche', qty: 80, price: 55000 }
+                ];
+                saveSystemState();
+            }
+
+            refreshCategorySelectors();
+            renderInventory();
+            renderCategoryManager();
+        }
+
+        function saveSystemState() {
+            localStorage.setItem('makoda_fabric_inventory', JSON.stringify(inventory));
+        }
+
+        function saveCategoryState() {
+            localStorage.setItem('makoda_fabric_categories', JSON.stringify(categories));
+            refreshCategorySelectors();
+            renderInventory();
+            renderCategoryManager();
+        }
+
+        // RE-POPULATE SELECT OPTIONS DYNAMICALLY
+        function refreshCategorySelectors() {
+            const itemCategorySelect = document.getElementById('item-category');
+            const filterCategorySelect = document.getElementById('filter-category');
+            
+            const currentFilterVal = filterCategorySelect.value || 'All';
+            const currentItemVal = itemCategorySelect.value || '';
+
+            itemCategorySelect.innerHTML = '';
+            filterCategorySelect.innerHTML = '<option value="All">All Classifications</option>';
+
+            categories.forEach(cat => {
+                const opt1 = document.createElement('option');
+                opt1.value = cat.name;
+                opt1.textContent = cat.name;
+                itemCategorySelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = cat.name;
+                opt2.textContent = cat.name;
+                filterCategorySelect.appendChild(opt2);
+            });
+
+            if(currentItemVal) itemCategorySelect.value = currentItemVal;
+            filterCategorySelect.value = currentFilterVal;
+        }
+
+        // INTERFACE VISIBILITY CONTROLS
+        function handleLogin(e) {
+            e.preventDefault();
+            document.getElementById('login-card').classList.add('hidden');
+            document.getElementById('dashboard').classList.remove('hidden');
+        }
+
+        function handleLogout() {
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('login-card').classList.remove('hidden');
+        }
+
+        // RENDERING INTERNAL STORAGE MATRICES
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-table-body');
+            const filter = document.getElementById('filter-category').value;
+            tbody.innerHTML = '';
+
+            inventory.forEach(item => {
+                if (filter !== 'All' && item.category !== filter) return;
+
+                const tr = document.createElement('tr');
+                
+                if (editingId === item.id) {
+                    let catOptionsHTML = '';
+                    categories.forEach(c => {
+                        catOptionsHTML += `<option value="${c.name}" ${item.category === c.name ? 'selected' : ''}>${c.name}</option>`;
+                    });
+
+                    tr.innerHTML = `
+                        <td><input type="text" id="edit-name-${item.id}" value="${item.name}"></td>
+                        <td><select id="edit-category-${item.id}">${catOptionsHTML}</select></td>
+                        <td style="text-align: center;">
+                            <input type="number" id="edit-qty-${item.id}" value="${item.qty}" style="width: 80px; text-align: center;">
+                        </td>
+                        <td><input type="number" id="edit-price-${item.id}" value="${item.price}" style="width: 110px;"></td>
+                        <td style="text-align: center;">
+                            <div class="action-btn-group">
+                                <button onclick="saveRowinline(${item.id})" class="btn-table-action btn-save-row">Save</button>
+                                <button onclick="cancelInlineEdit()" class="btn-table-action btn-delete-row">Cancel</button>
+                            </div>
+                        </td>
+                    `;
+                } else {
+                    tr.innerHTML = `
+                        <td class="fabric-title-cell">${item.name}</td>
+                        <td><span class="badge-category">${item.category}</span></td>
+                        <td style="text-align: center;">
+                            <div class="volume-controls-wrapper">
+                                <button onclick="adjustStock(${item.id}, -1)" class="adjust-btn">-</button>
+                                <span class="font-mono volume-span ${item.qty < 30 ? 'low-stock' : 'normal-stock'}">${item.qty} yds</span>
+                                <button onclick="adjustStock(${item.id}, 1)" class="adjust-btn">+</button>
+                            </div>
+                        </td>
+                        <td class="font-mono">₦${item.price.toLocaleString()}</td>
+                        <td style="text-align: center;">
+                            <div class="action-btn-group">
+                                <button onclick="startInlineEdit(${item.id})" class="btn-table-action btn-edit-row">Edit</button>
+                                <button onclick="deleteItem(${item.id})" class="btn-table-action btn-delete-row">Purge</button>
+                            </div>
+                        </td>
+                    `;
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        // CATEGORY ENGAGEMENT PANEL CONTROL SYSTEM
+        function renderCategoryManager() {
+            const listContainer = document.getElementById('category-scroller-list');
+            listContainer.innerHTML = '';
+
+            categories.forEach(cat => {
+                const div = document.createElement('div');
+                div.className = 'category-item-row';
+
+                if (editingCatId === cat.id) {
+                    div.innerHTML = `
+                        <input type="text" id="input-cat-edit-${cat.id}" value="${cat.name}" style="flex-grow:1; margin-right:6px;">
+                        <div class="action-btn-group">
+                            <button onclick="saveCategoryInline('${cat.id}')" class="btn-table-action btn-save-row" style="padding:2px 6px;">OK</button>
+                            <button onclick="cancelCategoryEdit()" class="btn-table-action btn-delete-row" style="padding:2px 6px;">X</button>
+                        </div>
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <span class="cat-title-text">${cat.name}</span>
+                        <div class="action-btn-group">
+                            <button onclick="startCategoryEdit('${cat.id}')" class="btn-table-action btn-edit-row" style="padding:2px 4px; font-size:11px;">Edit</button>
+                            <button onclick="deleteCategory('${cat.id}', '${cat.name}')" class="btn-table-action btn-delete-row" style="padding:2px 4px; font-size:11px;">Purge</button>
+                        </div>
+                    `;
+                }
+                listContainer.appendChild(div);
+            });
+        }
+
+        function addCategory() {
+            const nameInput = document.getElementById('new-cat-name');
+            const name = nameInput.value.trim();
+            if(!name) return;
+
+            if(categories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                alert('This category classification configuration already exists.');
+                return;
+            }
+
+            categories.push({ id: 'cat_' + Date.now(), name: name });
+            nameInput.value = '';
+            saveCategoryState();
+        }
+
+        function startCategoryEdit(id) {
+            editingCatId = id;
+            renderCategoryManager();
+        }
+
+        function cancelCategoryEdit() {
+            editingCatId = null;
+            renderCategoryManager();
+        }
+
+        function saveCategoryInline(id) {
+            const updatedName = document.getElementById(`input-cat-edit-${id}`).value.trim();
+            if(!updatedName) return;
+
+            const index = categories.findIndex(c => c.id === id);
+            if(index !== -1) {
+                const oldName = categories[index].name;
+                categories[index].name = updatedName;
+
+                inventory.forEach(item => {
+                    if(item.category === oldName) {
+                        item.category = updatedName;
+                    }
+                });
+
+                editingCatId = null;
+                saveSystemState();
+                saveCategoryState();
+            }
+        }
+
+        function deleteCategory(id, name) {
+            if(!confirm(`Purge category configuration row: "${name}"? Items utilizing this classification entry will remain intact but lose their dynamic group references.`)) return;
+            
+            categories = categories.filter(c => c.id !== id);
+            saveCategoryState();
+        }
+
+        // INLINE EDIT LEDGER CONTROLS
+        function startInlineEdit(id) {
+            editingId = id;
+            renderInventory();
+        }
+
+        function cancelInlineEdit() {
+            editingId = null;
+            renderInventory();
+        }
+
+        function saveRowinline(id) {
+            const updatedName = document.getElementById(`edit-name-${id}`).value.trim();
+            const updatedCategory = document.getElementById(`edit-category-${id}`).value;
+            const updatedQty = parseInt(document.getElementById(`edit-qty-${id}`).value);
+            const updatedPrice = parseFloat(document.getElementById(`edit-price-${id}`).value);
+
+            if (!updatedName || isNaN(updatedQty) || isNaN(updatedPrice)) {
+                alert('Invalid settings. Please recheck your inputs before saving.');
+                return;
+            }
+
+            const index = inventory.findIndex(item => item.id === id);
+            if (index !== -1) {
+                inventory[index].name = updatedName;
+                inventory[index].category = updatedCategory;
+                inventory[index].qty = Math.max(0, updatedQty);
+                inventory[index].price = Math.max(0, updatedPrice);
+                
+                editingId = null; 
+                saveSystemState();
+                renderInventory();
+            }
+        }
+
+        function addItem() {
+            const name = document.getElementById('item-name').value.trim();
+            const category = document.getElementById('item-category').value;
+            const qty = parseInt(document.getElementById('item-qty').value);
+            const price = parseFloat(document.getElementById('item-price').value);
+
+            if (!name || !category || isNaN(qty) || isNaN(price)) {
+                alert('Please populate all configuration inputs properly.');
+                return;
+            }
+
+            const newItem = { id: Date.now(), name, category, qty, price };
+            inventory.unshift(newItem);
+            
+            document.getElementById('item-name').value = '';
+            document.getElementById('item-qty').value = '';
+            document.getElementById('item-price').value = '';
+            
+            saveSystemState();
+            renderInventory();
+        }
+
+        function deleteItem(id) {
+            if (!confirm('Purge selected fabric profile record line?')) return;
+            const index = inventory.findIndex(item => item.id === id);
+            if (index !== -1) {
+                inventory.splice(index, 1);
+                if (editingId === id) editingId = null; 
+                saveSystemState();
+                renderInventory();
+            }
+        }
+
+        function adjustStock(id, delta) {
+            const item = inventory.find(i => i.id === id);
+            if (item) {
+                item.qty = Math.max(0, item.qty + delta);
+                saveSystemState();
+                renderInventory();
+            }
+        }
+
+        // MATHEMATICAL RUNTIME PIPELINES
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('real-time').innerText = now.toTimeString().split(' ')[0];
+        }
+
+        function pressCalc(val) {
+            const screen = document.getElementById('calc-screen');
+            if (screen.value === '0' || screen.value === 'Error') screen.value = val;
+            else screen.value += val;
+        }
+
+        function clearCalc() {
+            document.getElementById('calc-screen').value = '0';
+        }
+
+        function calculateResult() {
+            const screen = document.getElementById('calc-screen');
+            try {
+                const res = eval(screen.value);
+                screen.value = Number(res.toFixed(4));
+            } catch (err) {
+                screen.value = 'Error';
+            }
+        }
+
+        // TRANSACTION BALANCE DISPLAY SHEETS (ENHANCED TABLE SYSTEM)
+        function openReceiptMock() {
+            document.getElementById('receipt-date').innerText = new Date().toLocaleString();
+            const list = document.getElementById('receipt-items-list');
+            list.innerHTML = '';
+            
+            let totalSum = 0;
+            inventory.forEach(item => {
+                const rowTotal = item.qty * item.price;
+                totalSum += rowTotal;
+                list.innerHTML += `
+                    <tr>
+                        <td style="text-align: left; font-weight:600;">${item.name}</td>
+                        <td style="text-align: center;">${item.qty}</td>
+                        <td style="text-align: right; font-weight:700;">₦${rowTotal.toLocaleString()}</td>
+                    </tr>`;
+            });
+
+            document.getElementById('receipt-subtotal').innerText = `₦${totalSum.toLocaleString()}`;
+            document.getElementById('receipt-total').innerText = `₦${totalSum.toLocaleString()}`;
+            
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function closeReceiptMock() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        // ENGINE SYSTEM TRIGGER
+        window.onload = function() {
+            setInterval(updateClock, 1000);
+            updateClock();
+            loadSystemState();
+        }
+    </script>
+</body>
+</html>
